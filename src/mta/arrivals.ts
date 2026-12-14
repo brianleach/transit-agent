@@ -30,6 +30,7 @@ import {
 import { haversine } from '../shared/geo.js';
 import { getNyctProtobufRoot, parsePb } from '../shared/proto.js';
 import { loadStops, loadRoutes, loadTrips, refreshGtfs } from '../shared/gtfs.js';
+import { readNyctTrip, readNyctStop } from './nyct.js';
 
 import {
   MTA_BUS_API_KEY,
@@ -221,14 +222,7 @@ async function cmdArrivals(opts: CliOptions): Promise<void> {
       if (lineFilter && routeId !== lineFilter) continue;
 
       // Get NYCT extension data
-      const nyctTrip =
-        tu.trip?.['.transit_realtime.nyctTripDescriptor'] ||
-        tu.trip?.nyctTripDescriptor ||
-        tu.trip?.['.nyctTripDescriptor'] ||
-        {};
-      const trainId: string = nyctTrip.trainId || nyctTrip.train_id || '';
-      const direction: number | null =
-        nyctTrip.direction ?? null;
+      const { trainId, direction } = readNyctTrip(tu.trip);
 
       const stopTimeUpdates =
         tu.stopTimeUpdate || tu.stop_time_update || [];
@@ -250,15 +244,7 @@ async function cmdArrivals(opts: CliOptions): Promise<void> {
         if (minsAway < -2) continue;
 
         // Track info from NYCT extension
-        const nyctStop =
-          stu['.transit_realtime.nyctStopTimeUpdate'] ||
-          stu?.nyctStopTimeUpdate ||
-          stu?.['.nyctStopTimeUpdate'] ||
-          {};
-        const scheduledTrack: string =
-          nyctStop.scheduledTrack || nyctStop.scheduled_track || '';
-        const actualTrack: string =
-          nyctStop.actualTrack || nyctStop.actual_track || '';
+        const { scheduledTrack, actualTrack } = readNyctStop(stu);
 
         const dirLabel = getDirectionLabel(stopId, direction);
         const line = SUBWAY_LINES[routeId];
@@ -420,13 +406,7 @@ async function cmdVehicles(opts: CliOptions): Promise<void> {
     const routeId: string = v.trip?.routeId || v.trip?.route_id || '';
     if (routeId !== lineFilter) continue;
 
-    const nyctTrip =
-      v.trip?.['.transit_realtime.nyctTripDescriptor'] ||
-      v.trip?.nyctTripDescriptor ||
-      v.trip?.['.nyctTripDescriptor'] ||
-      {};
-    const trainId: string = nyctTrip.trainId || nyctTrip.train_id || '';
-    const direction: number | null = nyctTrip.direction ?? null;
+    const { trainId, direction } = readNyctTrip(v.trip);
     const stopId: string = v.stopId || v.stop_id || '';
     const status: number = v.currentStatus || v.current_status || 0;
     const ts = v.timestamp;
