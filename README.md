@@ -202,9 +202,13 @@ transit-agent/
 
 ```bash
 bun install          # Install dependencies
+(cd mcp-server && bun install)  # Install the MCP bridge's dependencies
 bun run build        # Compile TS → JS, verify output
 bun run typecheck    # Type-check without emitting
+bun run test         # Run the test suite
 ```
+
+The second install is needed because `tests/bridge-auth.test.ts` imports the MCP bridge in `mcp-server/`, which has its own dependencies.
 
 The transit logic (API clients, parsers, CLI scripts) lives in `src/`. It compiles to self-contained Node.js scripts in `transit/scripts/` via `bun build --target=node`.
 
